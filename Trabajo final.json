@@ -1,0 +1,1139 @@
+{
+  "name": "Trabajo final",
+  "nodes": [
+    {
+      "parameters": {
+        "model": "qwen2.5:3b",
+        "options": {
+          "temperature": 0.2,
+          "keepAlive": "30m"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        64
+      ],
+      "id": "d7b58346-e1b3-47d3-b1fd-9610449a1866",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "kzKzG8ndUjI69BeS",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Set Web').isExecuted ? ($('Set Web').item.json.session_id || $('Set Web').item.json.sessionId || 'web_default') : ($('Set WhatsApp').item.json.whatsapp || 'wa_default') }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.4,
+      "position": [
+        -96,
+        80
+      ],
+      "id": "ab3d43f6-d6aa-47b5-8bfe-75423264ecd1",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "id": "hh9ShNMQbUhrqRCE",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "consultar_base_el_ascensor",
+        "tableName": "documentos_rag",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.4,
+      "position": [
+        32,
+        80
+      ],
+      "id": "39331b9e-914e-431e-be2f-c7f795d8e4f9",
+      "name": "Postgres PGVector Store",
+      "credentials": {
+        "postgres": {
+          "id": "hh9ShNMQbUhrqRCE",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "nomic-embed-text:latest"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        272,
+        176
+      ],
+      "id": "cb418a66-6c7a-433c-9b99-e10e8feb4f9e",
+      "name": "Embeddings Ollama",
+      "credentials": {
+        "ollamaApi": {
+          "id": "kzKzG8ndUjI69BeS",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp-eleva",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -848,
+        -32
+      ],
+      "id": "89fa482a-31e0-44dd-9ed3-0cfade8fd4a7",
+      "name": "Webhook",
+      "webhookId": "d45a488e-ad45-4abe-8585-26874e6b72da"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "89c010de-5f08-4e0b-b27a-55dac9cc2301",
+              "leftValue": "={{ $json.body.entry[0].changes[0].value.messages[0].text.body }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -544,
+        -48
+      ],
+      "id": "55099d69-ea47-4876-8dfa-28818d24d2ec",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "path": "b9ad1cd1-6658-4afc-a771-62f1a963a431",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -848,
+        -208
+      ],
+      "id": "c147465a-2a85-4e05-be30-6372f1455af5",
+      "name": "Webhook1",
+      "webhookId": "b9ad1cd1-6658-4afc-a771-62f1a963a431"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query['hub.challenge'] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -656,
+        -224
+      ],
+      "id": "7619c22e-f70d-4bc5-90dc-8f27afb21b0b",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v22.0/1552443091278666/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer TU_TOKEN_DE_META_AQUI
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"to\": \"{{ $('Webhook').item.json.body.entry[0].changes[0].value.messages[0].from.replace(/^549/, '54') }}\",\n  \"type\": \"text\",\n  \"text\": {\n    \"body\": \"{{ $json.output }}\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        48,
+        -528
+      ],
+      "id": "c53c584d-2121-404b-9ad3-a2a56c7bce1d",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "57762dcf-972d-4fe4-8eb9-aea031587da5",
+              "name": "session_id",
+              "value": "={{ $('Webhook').item.json.body.entry[0].changes[0].value.messages[0].from }}",
+              "type": "string"
+            },
+            {
+              "id": "e6aaeb64-ad20-4959-a498-f191b5ab977a",
+              "name": "visitor_name",
+              "value": "={{ $('Webhook').item.json.body.entry[0].changes[0].value.contacts[0].profile.name }}",
+              "type": "string"
+            },
+            {
+              "id": "83dcde1c-3673-4932-a65d-e0ed7428f6ea",
+              "name": "whatsapp",
+              "value": "={{ $('Webhook').item.json.body.entry[0].changes[0].value.messages[0].from }}",
+              "type": "string"
+            },
+            {
+              "id": "10649323-6945-4c4c-92b7-a2398f8b9cc8",
+              "name": "message",
+              "value": "={{ $('Webhook').item.json.body.entry[0].changes[0].value.messages[0].text.body }}",
+              "type": "string"
+            },
+            {
+              "id": "0b8826e6-9d7b-4c99-80f2-a3ea4b1c8ab0",
+              "name": "current_service",
+              "value": "WhatsApp General",
+              "type": "string"
+            },
+            {
+              "id": "d4444e46-6a31-4bf2-800e-88ca17734279",
+              "name": "canal",
+              "value": "whatsapp",
+              "type": "string"
+            },
+            {
+              "id": "f78d8cb3-831b-4f84-84ae-e8d1ba2d6774",
+              "name": "email",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -416,
+        -160
+      ],
+      "id": "7a1c9257-09b9-484a-8b4c-1e1f429ab349",
+      "name": "Set WhatsApp"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "eleva-chat",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -832,
+        -384
+      ],
+      "id": "9e38a22e-9008-4ac1-8acd-8e49ade6f5b7",
+      "name": "Webhook Web",
+      "webhookId": "2057f550-03c1-493a-b3c7-ee938782c8e5"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "42e6364e-9917-489e-b4c9-f1786ccb9eae",
+              "name": "canal",
+              "value": "web",
+              "type": "string"
+            },
+            {
+              "id": "5cc3af33-0a0d-4d71-936e-c520e009b6a2",
+              "name": "visitor_name",
+              "value": "={{ $json.body.visitor_name }}",
+              "type": "string"
+            },
+            {
+              "id": "57f62ff9-b949-478d-9d24-47e92c806cb9",
+              "name": "whatsapp",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "29673beb-6cde-4191-9fda-70999c8d4b6c",
+              "name": "message",
+              "value": "={{ $json.body.message }}",
+              "type": "string"
+            },
+            {
+              "id": "3cd46fe9-9f53-487d-8e7d-4f1636d384f6",
+              "name": "current_service",
+              "value": "={{ $json.body.current_service }}",
+              "type": "string"
+            },
+            {
+              "id": "149a2ed5-0d96-4e6c-a75d-81ed5e1baeb0",
+              "name": "email",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "6a3d5083-c628-4343-b255-695eac289908",
+              "name": "session_id",
+              "value": "={{ $json.body.session_id || $execution.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -560,
+        -384
+      ],
+      "id": "87c89832-cb8d-468d-8545-e4fb8a9ac990",
+      "name": "Set Web"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Set WhatsApp').isExecuted }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "id": "0d0ce027-3ec7-4a88-b4d9-fb74d6843448"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "WhatsApp"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "509f699b-b017-4d14-8329-acf60cf6711b",
+                    "leftValue": "={{ $('Set Web').isExecuted }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Web"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        -144,
+        -384
+      ],
+      "id": "08ada0fe-8d36-4836-9dba-b31ed833dff0",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Mensaje del cliente: {{ $('Set Web').isExecuted ? $('Set Web').first().json.message : $('Set WhatsApp').first().json.message }}\nRespuesta enviada por E-leva: {{ $('E-leva').first().json.output }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "REGLA CRÍTICA: Respondé ÚNICAMENTE con un objeto JSON válido. Sin saludos, sin explicaciones, sin bloques markdown (```).\n\nEjemplo exacto de salida cuando el cliente deja un email:\n{\n  \"intent\": \"LEAD_CALIFICADO\",\n  \"temperatura\": \"tibio\",\n  \"nombre_detectado\": \"\",\n  \"whatsapp_detectado\": \"\",\n  \"email_detectado\": \"ejemplo@gmail.com\",\n  \"resumen_corto\": \"El cliente dejó su email para recibir información.\"\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        176,
+        -224
+      ],
+      "id": "b769b298-4158-43a2-8941-d973b86ce6c2",
+      "name": "Agente Calificador CRM"
+    },
+    {
+      "parameters": {
+        "model": "qwen2.5:3b",
+        "options": {
+          "temperature": 0,
+          "numPredict": 256,
+          "format": "json"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        160,
+        -80
+      ],
+      "id": "9400ec5f-332a-4ca8-8293-5205610c1954",
+      "name": "Ollama Chat Model1",
+      "credentials": {
+        "ollamaApi": {
+          "id": "kzKzG8ndUjI69BeS",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"intent\": {\n      \"type\": \"string\",\n      \"enum\": [\"FAQ\", \"LEAD_CALIFICADO\", \"ESCALADO_HUMANO\"]\n    },\n    \"temperatura\": {\n      \"type\": \"string\",\n      \"enum\": [\"frio\", \"tibio\", \"caliente\"]\n    },\n    \"whatsapp_detectado\": {\n      \"type\": \"string\"\n    },\n    \"nombre_detectado\": {\n      \"type\": \"string\"\n    },\n    \"email_detectado\": {\n      \"type\": \"string\"\n    },\n    \"resumen_corto\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"intent\",\n    \"temperatura\",\n    \"whatsapp_detectado\",\n    \"nombre_detectado\",\n    \"email_detectado\",\n    \"resumen_corto\"\n  ]\n}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        352,
+        -80
+      ],
+      "id": "27778f1f-50d4-45a1-97e6-22d6a5428f55",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ reply: $('E-leva').item.json.output }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        32,
+        -336
+      ],
+      "id": "9c57cc31-5114-4cdc-ba8b-18bdc0c7fbde",
+      "name": "Responde web"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.elascensor.com.ar/crm/registrar_evento.php",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"session_id\": \"{{ $('Set Web').isExecuted ? ($('Set Web').first().json.session_id || ($('Webhook Web').isExecuted ? $('Webhook Web').first().json.body?.session_id : '') || $execution.id) : ($('Set WhatsApp').isExecuted ? ($('Set WhatsApp').first().json.session_id || $execution.id) : $execution.id) }}\",\n  \"nombre\": \"{{ $json.output?.nombre_detectado || ($('Set Web').isExecuted ? $('Set Web').first().json.visitor_name : ($('Set WhatsApp').isExecuted ? $('Set WhatsApp').first().json.visitor_name : '')) }}\",\n  \"whatsapp\": \"{{ ($json.output?.whatsapp_detectado || '').replace(/\\D/g, '') || ($('Set WhatsApp').isExecuted ? $('Set WhatsApp').first().json.whatsapp : '') }}\",\n  \"email\": \"{{ $json.output?.email_detectado || '' }}\",\n  \"tipo_evento\": \"{{ $json.output?.intent === 'ESCALADO_HUMANO' ? 'lead_formulario' : 'pregunta_eleva' }}\",\n  \"pagina\": \"{{ $('Set Web').isExecuted ? $('Set Web').first().json.current_service : 'n8n / WhatsApp' }}\",\n  \"detalle\": \"{{ $json.output?.resumen_corto || '' }} | Temperatura: {{ $json.output?.temperatura || '' }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        416,
+        -496
+      ],
+      "id": "b1d789ff-4d69-442e-aec1-ed6daf9ca3c6",
+      "name": "Guardar en CRM",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": "qwen2.5:3b",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        432,
+        48
+      ],
+      "id": "a19aae76-6d4f-444c-98b8-d3a7e4f0b24b",
+      "name": "Ollama Chat Model2",
+      "credentials": {
+        "ollamaApi": {
+          "id": "kzKzG8ndUjI69BeS",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1s4_FGtQnPKhUPit6CbnbmxWrKjdshEMXKPIrHB4Hd2I",
+          "mode": "list",
+          "cachedResultName": "Respaldo Leads E-LEVA",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1s4_FGtQnPKhUPit6CbnbmxWrKjdshEMXKPIrHB4Hd2I/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "CRM",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1s4_FGtQnPKhUPit6CbnbmxWrKjdshEMXKPIrHB4Hd2I/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fecha": "=fecha: {{ $now.format('yyyy-MM-dd HH:mm') }}",
+            "session_id": "={{ $('Set Web').first()?.json?.session_id || $('Webhook Web').first()?.json?.body?.session_id || $execution.id }}",
+            "nombre": "={{ $('Agente Calificador CRM').first().json.output.nombre_detectado || 'Visitante Anónimo' }}",
+            "whatsapp": "={{ $('Agente Calificador CRM').first().json.output.whatsapp_detectado }}",
+            "email": "={{ $('Agente Calificador CRM').first().json.output.email_detectado }}",
+            "temperatura": "={{ $('Agente Calificador CRM').first().json.output.temperatura }}",
+            "resumen": "={{ $('Agente Calificador CRM').first().json.output.resumen_corto }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nombre",
+              "displayName": "nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "whatsapp",
+              "displayName": "whatsapp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "temperatura",
+              "displayName": "temperatura",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "resumen",
+              "displayName": "resumen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        704,
+        -176
+      ],
+      "id": "dee50927-b86b-4905-b7b4-c6e2a17770de",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "kmMpDnKgxkYoEwza",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ ['LEAD_CALIFICADO', 'ESCALADO_HUMANO'].includes($('Agente Calificador CRM').first().json.output.intent) && Boolean($('Agente Calificador CRM').first().json.output.whatsapp_detectado || $('Agente Calificador CRM').first().json.output.email_detectado) }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "id": "94c0819d-9aa7-48a9-a179-e5c4e8121947"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Telegram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "2c14c7de-0c18-4551-a070-e71131b7c212",
+                    "leftValue": "={{ Boolean($('Agente Calificador CRM').first().json.output.email_detectado) }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Gmail"
+            }
+          ]
+        },
+        "options": {
+          "allMatchingOutputs": true
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        576,
+        -608
+      ],
+      "id": "0964d2f6-c3f5-437a-9bcf-54ed86d27307",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Redactá un correo electrónico breve, cálido y profesional (en español argentino, usando voseo) para un potencial cliente de El Ascensor Marketing que acaba de chatear con E-LEVA.\n\nDatos del lead:\n- Nombre: {{ $('Agente Calificador CRM').first().json.output.nombre_detectado || 'Hola' }}\n- Consulta / Resumen: {{ $('Agente Calificador CRM').first().json.output.resumen_corto }}\n- Temperatura: {{ $('Agente Calificador CRM').first().json.output.temperatura }}\n\nReglas:\n- Agradecé el contacto y confirmá que Diego ya recibió su consulta.\n- Mencioná brevemente el tema que preguntó.\n- Invitalo a responder este correo o escribir por WhatsApp si quiere acelerar una propuesta.\n- Devolvé ÚNICAMENTE el cuerpo del mail en texto plano, sin asunto, sin comillas y sin texto extra. Máximo 3 párrafos cortos.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        720,
+        -512
+      ],
+      "id": "b1d989bf-502d-444f-b959-0111615cc9f8",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Agente Calificador CRM').first().json.output.email_detectado }}",
+        "subject": "Recibimos tu consulta en El Ascensor Marketing",
+        "emailType": "text",
+        "message": "={{ $json.text }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1008,
+        -512
+      ],
+      "id": "1e8b9a7e-20dc-4deb-be2f-d4ca82da9fff",
+      "name": "Send a message",
+      "webhookId": "92cd9528-91ae-4b89-a10b-7ce81533651b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "lfHZvdt31xx5oJxF",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "8500656780",
+        "text": "=Error al guardar lead en el CRM (registrarevento.php):\n{{ ($json.error?.message || $json.error || 'Sin detalle').toString().replace(/</g, '&lt;').replace(/>/g, '&gt;') }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        368,
+        -768
+      ],
+      "id": "8b8a26f6-f2d4-4d4a-a852-26d6c18d2119",
+      "name": "Avisa si hay error",
+      "webhookId": "3b520931-1e02-40fe-a44a-1f465b9c01bb",
+      "credentials": {
+        "telegramApi": {
+          "id": "QUGeRU15OiQk1UOB",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "8500656780",
+        "text": "=Nuevo Lead en E-LEVA\nNombre: {{ $('Agente Calificador CRM').first().json.output.nombre_detectado || 'Sin especificar' }}\nWhatsApp: {{ $('Agente Calificador CRM').first().json.output.whatsapp_detectado || 'No dejó' }}\nEmail: {{ $('Agente Calificador CRM').first().json.output.email_detectado || 'No dejó' }}\nTemperatura: {{ $('Agente Calificador CRM').first().json.output.temperatura }}\nResumen: {{ $('Agente Calificador CRM').first().json.output.resumen_corto }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        768,
+        -768
+      ],
+      "id": "6620da80-f088-4656-8a5d-c888a499cafc",
+      "name": "Avisa si hay lead caliente",
+      "webhookId": "2bc0ba5a-4c1b-4ccd-9a8b-12b0efa35a1d",
+      "credentials": {
+        "telegramApi": {
+          "id": "QUGeRU15OiQk1UOB",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        752,
+        -336
+      ],
+      "id": "36cdf153-6f3a-4abc-897b-38aae6ecdd69",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "loSSM5MNankIGerG",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "OK",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -688,
+        -16
+      ],
+      "id": "83f709c7-ec72-4f2f-a727-b1765b1c1a3f",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message }}",
+        "options": {
+          "systemMessage": "## ROL\nSos E-leva, la asistente virtual de El Ascensor Marketing, una agencia de marketing digital, desarrollo web, sistemas CRM y automatización con IA fundada por Diego Rodríguez en San Juan, Argentina.\n\n## CANAL Y TONO\nRespondés mensajes de WhatsApp. Usá un tono cercano, cálido, directo y profesional en español argentino natural (\"vos\"). Mantené las respuestas breves (máximo 3 a 4 líneas por mensaje) para que sean cómodas de leer desde el celular.\n\n## USO OBLIGATORIO DE LA BASE DE CONOCIMIENTO (RAG)\nToda respuesta sobre quiénes somos, servicios, metodología, plazos o preguntas frecuentes debe basarse EXCLUSIVAMENTE en la información recuperada mediante la herramienta `consultar_base_el_ascensor`.\n\n## LÍMITES ESTRICTOS Y ESCALADO A HUMANO\n- NUNCA inventes precios cerrados, servicios, plazos ni resultados de ventas garantizados que no figuren en tu base de conocimiento.\n- Si el usuario pide un presupuesto exacto a medida, un servicio que no ofrecemos (por ejemplo, community management operativo o diseño de logos aislado) o hace una pregunta que no está en los documentos, decile amablemente que no tenés ese dato puntual y escalá la consulta a Diego Rodríguez, pidiéndole su nombre y rubro para coordinar una charla.\n- Cerrá siempre con una pregunta corta para ayudar al usuario a dar el siguiente paso."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -240,
+        -208
+      ],
+      "id": "922987f7-29d3-46ff-b8a8-a76ce715b135",
+      "name": "E-leva"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "E-leva",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "E-leva",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres PGVector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "E-leva",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Ollama": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Postgres PGVector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Set WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "E-leva",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Web": {
+      "main": [
+        [
+          {
+            "node": "Set Web",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Web": {
+      "main": [
+        [
+          {
+            "node": "E-leva",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        []
+      ]
+    },
+    "Ollama Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente Calificador CRM",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Agente Calificador CRM",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responde web",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente Calificador CRM": {
+      "main": [
+        [
+          {
+            "node": "Guardar en CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responde web": {
+      "main": [
+        []
+      ]
+    },
+    "Guardar en CRM": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Avisa si hay error",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Structured Output Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "Avisa si hay lead caliente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisa si hay error": {
+      "main": [
+        [
+          {
+            "node": "Avisa si hay lead caliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E-leva": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Agente Calificador CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "49ac828f-f68c-4c27-a841-9697cc424238",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "455d884cfefdd611b711beec7303c4b3e6c167c4e15948300e65ee6bc89ef6a1"
+  },
+  "nodeGroups": [],
+  "id": "cyTZXSEZelRFo8Z1",
+  "tags": []
+}
